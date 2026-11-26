@@ -1,16 +1,27 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowUpRight, Blocks, Briefcase, Check, ChevronLeft, ChevronRight,
-  CircleAlert, CodeXml, ExternalLink, Globe, Image as ImageIcon,
-  Layers, Lightbulb, ListChecks, Monitor, Play, X,
+  ArrowUpRight, AudioLines, AudioWaveform, Blocks, Briefcase, ChartScatter,
+  Check, ChevronLeft, ChevronRight, CircleAlert, CodeXml, ExternalLink,
+  Gauge, Globe, Image as ImageIcon, KeyRound, Layers, Lightbulb, ListChecks,
+  LockKeyhole, Monitor, Play, ScanFace, ShieldCheck, X,
 } from 'lucide-react'
 import {
-  SiCloudflare, SiElevenlabs, SiExpress, SiFigma, SiGsap, SiHtml5,
-  SiJavascript, SiMongodb, SiN8N, SiNextdotjs, SiNodedotjs, SiOpencv,
-  SiPostgresql, SiPython, SiReact, SiTailwindcss, SiTensorflow,
+  SiCloudflare, SiDocker, SiElevenlabs, SiExpress, SiFastapi, SiFfmpeg,
+  SiFigma, SiGit, SiGithubactions, SiGooglegemini, SiGsap, SiHtml5,
+  SiHuggingface, SiJavascript, SiJenkins, SiJupyter, SiKubernetes, SiMongodb,
+  SiMysql, SiN8N, SiNextdotjs, SiNginx, SiNodedotjs, SiNumpy, SiOpencv,
+  SiPandas, SiPostgresql, SiPython, SiReact, SiRedis, SiRender, SiScikitlearn,
+  SiSqlite, SiTailwindcss, SiTensorflow, SiThreedotjs,
 } from 'react-icons/si'
 import { FaCss3Alt, FaGithub as Github, FaLinkedin as Linkedin, FaYoutube as Youtube } from 'react-icons/fa'
+import chromaLogo from '../../assets/technologies/chroma.png'
+import customTkinterLogo from '../../assets/technologies/customtkinter.png'
+import matplotlibLogo from '../../assets/technologies/matplotlib.svg'
+import pillowLogo from '../../assets/technologies/pillow.png'
+import seabornLogo from '../../assets/technologies/seaborn.svg'
+import tkLogo from '../../assets/technologies/tk.png'
+import uvicornLogo from '../../assets/technologies/uvicorn.png'
 import { projectPlaceholder, type Project, type ProjectImage } from '../../data/projects'
 import { externalUrl, youtubeId } from './projectMedia'
 // Official brand mark from https://www.tavily.com/brand.
@@ -41,6 +52,42 @@ const technologyIcons: Record<string, TechnologyIcon> = {
   GSAP: { icon: SiGsap, color: '#397921' },
   Figma: { icon: SiFigma, color: '#9755cd' },
   PostgreSQL: { icon: SiPostgresql, color: '#376589' },
+  FastAPI: { icon: SiFastapi, color: '#009688' },
+  'Gemini AI': { icon: SiGooglegemini, color: '#4e75ec' },
+  ChromaDB: { src: chromaLogo },
+  Redis: { icon: SiRedis, color: '#dc382d' },
+  'Three.js': { icon: SiThreedotjs, color: '#000000' },
+  Git: { icon: SiGit, color: '#f05032' },
+  'GitHub Actions': { icon: SiGithubactions, color: '#2088ff' },
+  Docker: { icon: SiDocker, color: '#2496ed' },
+  'Docker Hub': { icon: SiDocker, color: '#2496ed' },
+  Jenkins: { icon: SiJenkins, color: '#d33833' },
+  Kubernetes: { icon: SiKubernetes, color: '#326ce5' },
+  Nginx: { icon: SiNginx, color: '#009639' },
+  Render: { icon: SiRender, color: '#000000' },
+  Tkinter: { src: tkLogo },
+  MySQL: { icon: SiMysql, color: '#4479a1' },
+  NumPy: { icon: SiNumpy, color: '#4d77cf' },
+  Pillow: { src: pillowLogo },
+  CustomTkinter: { src: customTkinterLogo },
+  SQLite: { icon: SiSqlite, color: '#0f80cc' },
+  Transformers: { icon: SiHuggingface, color: '#9a6900' },
+  FFmpeg: { icon: SiFfmpeg, color: '#268e08' },
+  Uvicorn: { src: uvicornLogo },
+  'Scikit-learn': { icon: SiScikitlearn, color: '#f7931e' },
+  Pandas: { icon: SiPandas, color: '#150458' },
+  Matplotlib: { src: matplotlibLogo },
+  Seaborn: { src: seabornLogo },
+  'Jupyter Notebook': { icon: SiJupyter, color: '#f37626' },
+  // Technical symbols for algorithms and libraries without a standalone mark.
+  WhisperX: { icon: AudioWaveform, color: '#825736' },
+  Whisper: { icon: AudioLines, color: '#825736' },
+  LBPH: { icon: ScanFace, color: '#825736' },
+  Cryptography: { icon: ShieldCheck, color: '#825736' },
+  'AES-256-GCM': { icon: LockKeyhole, color: '#825736' },
+  PBKDF2: { icon: KeyRound, color: '#825736' },
+  zxcvbn: { icon: Gauge, color: '#825736' },
+  PCA: { icon: ChartScatter, color: '#825736' },
 }
 
 function InfoCard({ title, icon: Icon, children, className = '' }: {
