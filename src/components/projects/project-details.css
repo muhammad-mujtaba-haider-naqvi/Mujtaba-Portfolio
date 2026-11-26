@@ -69,8 +69,10 @@
   overflow: hidden;
   border-radius: 14px;
   background: #dfc9b2;
+  touch-action: pan-y pinch-zoom;
 }
-.project-hero__image { display: block; width: 100%; height: 100%; }
+.project-hero__image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 360ms cubic-bezier(.22, 1, .36, 1); }
+.project-hero--swiping .project-hero__image { transition: none; }
 .project-hero__number {
   position: absolute;
   top: 14px;
@@ -89,51 +91,39 @@
 .project-hero__placeholder {
   display: flex;
   height: 100%;
-  padding: 42px 60px 20px;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
   background: radial-gradient(ellipse at 75% 15%, #faead2c9, transparent 58%), linear-gradient(125deg, #b5845f, #dfc3a2 48%, #9c6c49);
 }
-.project-hero__preview-window {
-  width: min(76%, 660px);
-  min-height: 0;
-  aspect-ratio: 1.95 / 1;
-  flex-shrink: 1;
-  overflow: hidden;
-  border: 5px solid #4b3529;
-  border-radius: 13px;
-  background: #faf3e9;
-  box-shadow: 0 20px 45px #5c3d3436, 0 0 0 1px #f9ead6b3;
-  transform: rotate(-2deg);
-}
-.project-hero__window-bar { display: flex; height: 27px; padding: 0 10px; align-items: center; gap: 4px; background: #ebe0d2; border-bottom: 1px solid #dbc8b1; }
-.project-hero__window-bar i { width: 5px; height: 5px; border-radius: 50%; background: #bba286; }
-.project-hero__window-bar > span { width: 35%; height: 6px; margin-inline: auto; border-radius: 8px; background: #d9c8b4; }
-.project-hero__window-content { display: flex; height: calc(100% - 27px); flex-direction: column; align-items: center; justify-content: center; gap: 13px; color: #876b53; background: radial-gradient(ellipse, #fffaf3, #f2e7d9); }
-.project-hero__window-content > span { font-size: clamp(10px, 1.1vw, 14px); letter-spacing: .04em; }
-.project-hero__caption { max-width: 100%; color: #463123; font-size: 11px; text-align: center; }
+.project-hero__placeholder-content { display: flex; flex-direction: column; align-items: center; gap: 13px; color: #876b53; }
+.project-hero__placeholder-content > span { font-size: clamp(10px, 1.1vw, 14px); letter-spacing: .04em; }
+.project-hero__caption { position: absolute; bottom: 12px; left: 50%; width: max-content; max-width: calc(100% - 32px); padding: 3px 12px; border-radius: 20px; color: #463123; background: #fff9f3df; transform: translateX(-50%); font-size: 11px; text-align: center; }
 .project-hero__caption > span { padding-inline: 8px; opacity: .5; }
 .project-hero__arrow {
   position: absolute;
   top: 50%;
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   place-items: center;
-  color: #fff9f3;
-  background: #33241999;
-  border: 1px solid #fff9f3;
+  color: #825736;
+  background: #fff9f3ed;
+  border: 1px solid #dcc6ae;
   border-radius: 50%;
   transform: translateY(-50%);
-  backdrop-filter: blur(4px);
-  transition: background 160ms;
+  box-shadow: 0 3px 12px #33241726;
+  backdrop-filter: blur(6px);
+  transition: background 180ms, color 180ms, border-color 180ms, transform 180ms;
 }
-.project-hero__arrow:hover { background: #835330; }
+.project-hero__arrow::after { position: absolute; inset: -4px; border-radius: inherit; content: ''; }
+.project-hero__arrow:hover { color: #fff9f3; background: #946540; border-color: #946540; transform: translateY(-50%) scale(1.04); }
+.project-hero__arrow:active { transform: translateY(-50%) scale(.96); }
 .project-hero__arrow--previous { left: 16px; }
 .project-hero__arrow--next { right: 16px; }
-.project-hero__counter { position: absolute; bottom: 12px; left: 50%; padding: 3px 12px; color: white; background: #332419b3; border-radius: 20px; transform: translateX(-50%); font-size: 11px; }
+.project-hero__pagination { position: absolute; bottom: 44px; left: 50%; display: flex; max-width: calc(100% - 32px); padding: 0 6px; overflow-x: auto; border-radius: 20px; background: #fff9f3df; transform: translateX(-50%); }
+.project-hero__pagination button { display: grid; width: 24px; height: 24px; flex-shrink: 0; place-items: center; }
+.project-hero__pagination button::before { width: 6px; height: 6px; border-radius: 50%; background: #94654066; content: ''; transition: background 160ms, transform 160ms; }
+.project-hero__pagination button[aria-current]::before { background: #946540; transform: scale(1.2); }
 
 .project-modal__content { padding: 16px 2px 2px; }
 .project-introduction { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 0 8px; }
@@ -165,6 +155,7 @@
 .project-technologies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px 8px; margin: 0; padding: 0; list-style: none; }
 .project-technologies li { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 9px; line-height: 1.4; }
 .project-technologies__logo, .project-technologies__text { display: grid; width: 32px; height: 32px; place-items: center; }
+.project-technologies__logo img { display: block; width: 29px; height: 29px; object-fit: contain; }
 .project-technologies__text { border: 1px solid #dcc6ae; border-radius: 8px; color: #825736; background: #f3e5d5; font-size: 11px; font-weight: 700; }
 .project-features { display: flex; margin: 0; padding: 0; flex-direction: column; gap: 11px; list-style: none; }
 .project-features li { display: flex; align-items: flex-start; gap: 10px; font-size: 11px; line-height: 1.6; }
@@ -212,12 +203,10 @@
   .project-modal__close { top: 14px; right: 17px; }
   .project-hero { aspect-ratio: 1.75 / 1; border-radius: 12px; }
   .project-hero__number { top: 10px; left: 10px; }
-  .project-hero__placeholder { padding: 50px 25px 16px; gap: 12px; }
-  .project-hero__preview-window { width: 88%; border-width: 3px; border-radius: 9px; }
-  .project-hero__window-bar { height: 19px; }
-  .project-hero__window-content { height: calc(100% - 19px); gap: 8px; }
-  .project-hero__window-content svg { width: 25px; height: 25px; }
+  .project-hero__placeholder-content { gap: 8px; }
+  .project-hero__placeholder-content svg { width: 25px; height: 25px; }
   .project-hero__caption { display: none; }
+  .project-hero__pagination { bottom: 12px; }
   .project-hero__arrow--previous { left: 8px; }
   .project-hero__arrow--next { right: 8px; }
   .project-introduction { flex-direction: column; gap: 13px; padding: 0 5px; }

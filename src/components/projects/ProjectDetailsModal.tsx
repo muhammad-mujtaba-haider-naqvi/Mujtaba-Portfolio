@@ -1,23 +1,34 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight,
+  ArrowUpRight, Blocks, Briefcase, Check, ChevronLeft, ChevronRight,
   CircleAlert, CodeXml, ExternalLink, Globe, Image as ImageIcon,
-  Layers, Lightbulb, ListChecks, Play, UserRound, UsersRound, X,
+  Layers, Lightbulb, ListChecks, Monitor, Play, X,
 } from 'lucide-react'
 import {
-  SiExpress, SiFigma, SiGsap, SiHtml5, SiJavascript, SiMongodb,
-  SiNodedotjs, SiOpencv, SiPostgresql, SiPython, SiReact, SiTensorflow,
+  SiCloudflare, SiElevenlabs, SiExpress, SiFigma, SiGsap, SiHtml5,
+  SiJavascript, SiMongodb, SiN8N, SiNextdotjs, SiNodedotjs, SiOpencv,
+  SiPostgresql, SiPython, SiReact, SiTailwindcss, SiTensorflow,
 } from 'react-icons/si'
 import { FaCss3Alt, FaGithub as Github, FaLinkedin as Linkedin, FaYoutube as Youtube } from 'react-icons/fa'
 import { projectPlaceholder, type Project, type ProjectImage } from '../../data/projects'
 import { externalUrl, youtubeId } from './projectMedia'
+// Official brand mark from https://www.tavily.com/brand.
+import tavilyLogo from '../../assets/technologies/tavily.svg'
 import './project-details.css'
 
 type Icon = ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>
 
-const technologyIcons: Record<string, { icon: Icon; color: string }> = {
+type TechnologyIcon = { icon: Icon; color: string } | { src: string }
+
+const technologyIcons: Record<string, TechnologyIcon> = {
+  'Next.js': { icon: SiNextdotjs, color: '#000000' },
   React: { icon: SiReact, color: '#087fa3' },
+  'Tailwind CSS': { icon: SiTailwindcss, color: '#06b6d4' },
+  n8n: { icon: SiN8N, color: '#ea4b71' },
+  'Cloudflare Tunnel': { icon: SiCloudflare, color: '#f38020' },
+  ElevenLabs: { icon: SiElevenlabs, color: '#000000' },
+  Tavily: { src: tavilyLogo },
   'Node.js': { icon: SiNodedotjs, color: '#388345' },
   Express: { icon: SiExpress, color: '#4b4946' },
   MongoDB: { icon: SiMongodb, color: '#079558' },
@@ -45,7 +56,12 @@ function InfoCard({ title, icon: Icon, children, className = '' }: {
 
 function ProjectHero({ project }: { project: Project }) {
   const [index, setIndex] = useState(0)
-  const [failedSrc, setFailedSrc] = useState<string>()
+  const [loadedSources, setLoadedSources] = useState<string[]>([])
+  const [visibleSrc, setVisibleSrc] = useState<string>()
+  const [failedSources, setFailedSources] = useState<string[]>([])
+  const [swipeProgress, setSwipeProgress] = useState(0)
+  const [isSwiping, setIsSwiping] = useState(false)
+  const swipeRef = useRef<{ pointerId: number; x: number; y: number; width: number } | null>(null)
   const primary = project.heroImage ?? (
     project.image && project.image !== projectPlaceholder ? { src: project.image } : undefined
   )
@@ -53,39 +69,105 @@ function ProjectHero({ project }: { project: Project }) {
     .filter((item): item is ProjectImage => Boolean(item?.src?.trim()))
     .filter((item, i, list) => list.findIndex((other) => other.src === item.src) === i)
   const current = images[index]
+  const hasGallery = images.length > 1
+  const showImage = current && !failedSources.includes(current.src)
+  const previewIndex = hasGallery ? (index + (swipeProgress < 0 ? 1 : -1) + images.length) % images.length : index
+  const preview = images[previewIndex]
+  const canPreview = swipeProgress !== 0 && visibleSrc === current?.src && preview && loadedSources.includes(preview.src)
+
+  const selectImage = (nextIndex: number) => {
+    setIndex(nextIndex)
+    setSwipeProgress(0)
+    setIsSwiping(false)
+    // Keep the visible image in place until the requested image has loaded.
+    if (loadedSources.includes(images[nextIndex].src)) setVisibleSrc(images[nextIndex].src)
+  }
 
   const advance = (direction: number) => {
-    setFailedSrc(undefined)
-    setIndex((value) => (value + direction + images.length) % images.length)
+    if (!hasGallery) return
+    selectImage((index + direction + images.length) % images.length)
+  }
+
+  const resetSwipe = () => {
+    swipeRef.current = null
+    setSwipeProgress(0)
+    setIsSwiping(false)
   }
 
   return (
-    <div className="project-hero" role="region" aria-label={`${project.title} gallery`}
+    <div className={`project-hero${isSwiping ? ' project-hero--swiping' : ''}`} role="region" aria-label={`${project.title} gallery`}
+      aria-roledescription={hasGallery ? 'carousel' : undefined}
+      tabIndex={hasGallery ? 0 : undefined}
+      aria-busy={showImage && !loadedSources.includes(current.src) ? true : undefined}
       onKeyDown={(event) => {
-        if (images.length < 2 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+        if (!hasGallery || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
         event.preventDefault()
         event.stopPropagation()
         advance(event.key === 'ArrowRight' ? 1 : -1)
-      }}>
-      {current && current.src !== failedSrc ? (
-        <img className="project-hero__image" src={current.src}
-          alt={current.alt || `${project.title} — image ${index + 1}`}
-          style={{ objectFit: current.fit ?? 'contain', objectPosition: current.position ?? 'center' }}
-          onError={() => setFailedSrc(current.src)} draggable={false} />
-      ) : (
+      }}
+      onPointerDown={(event) => {
+        if (!hasGallery || event.pointerType === 'mouse' || (event.target as HTMLElement).closest('button')) return
+        swipeRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, width: event.currentTarget.clientWidth }
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }}
+      onPointerMove={(event) => {
+        const start = swipeRef.current
+        if (!start || start.pointerId !== event.pointerId) return
+        const dx = event.clientX - start.x
+        const dy = event.clientY - start.y
+        if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return
+        setIsSwiping(true)
+        setSwipeProgress(Math.max(-1, Math.min(1, dx / start.width)))
+      }}
+      onPointerUp={(event) => {
+        const start = swipeRef.current
+        if (!start || start.pointerId !== event.pointerId) return
+        resetSwipe()
+        const dx = event.clientX - start.x
+        const dy = event.clientY - start.y
+        if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) advance(dx < 0 ? 1 : -1)
+      }}
+      onPointerCancel={resetSwipe}
+      onLostPointerCapture={resetSwipe}>
+      {images.filter((image) => !failedSources.includes(image.src)).map((image) => {
+        const isCurrent = image.src === current?.src
+        const isLoaded = loadedSources.includes(image.src)
+        const opacity = !showImage || !isLoaded ? 0
+          : image.src === visibleSrc ? canPreview ? 1 - Math.abs(swipeProgress) : 1
+          : canPreview && image.src === preview.src ? Math.abs(swipeProgress) : 0
+
+        return <img key={image.src} className={`project-hero__image${isCurrent && isLoaded ? ' project-hero__image--loaded' : ''}`} src={image.src}
+          alt={image.alt || `${project.title} — image ${images.indexOf(image) + 1}`}
+          aria-hidden={!isCurrent}
+          style={{ objectFit: image.fit ?? 'contain', objectPosition: image.position ?? 'center', opacity }}
+          decoding="async"
+          onLoad={() => {
+            setLoadedSources((sources) => sources.includes(image.src) ? sources : [...sources, image.src])
+            if (isCurrent) setVisibleSrc(image.src)
+          }}
+          onError={() => setFailedSources((sources) => sources.includes(image.src) ? sources : [...sources, image.src])} draggable={false} />
+      })}
+      {!showImage && (
         <div className="project-hero__placeholder">
-          <div className="project-hero__preview-window" aria-hidden="true">
-            <div className="project-hero__window-bar"><i /><i /><i /><span /></div>
-            <div className="project-hero__window-content"><ImageIcon size={38} strokeWidth={1.2} /><span>Project preview coming soon</span></div>
+          <div className="project-hero__placeholder-content">
+            <ImageIcon size={38} strokeWidth={1.2} aria-hidden />
+            <span>Project preview coming soon</span>
           </div>
-          <span className="project-hero__caption">{project.category} <span aria-hidden="true">/</span> {project.title}</span>
         </div>
       )}
+      <span className="project-hero__caption">{project.category} <span aria-hidden="true">/</span> {project.title}</span>
       <span className="project-hero__number">{project.number}</span>
-      {images.length > 1 && <>
-        <button className="project-hero__arrow project-hero__arrow--previous" type="button" aria-label="Previous project image" onClick={() => advance(-1)}><ChevronLeft size={24} /></button>
-        <button className="project-hero__arrow project-hero__arrow--next" type="button" aria-label="Next project image" onClick={() => advance(1)}><ChevronRight size={24} /></button>
-        <span className="project-hero__counter" role="status">{index + 1} / {images.length}</span>
+      {hasGallery && <>
+        <button className="project-hero__arrow project-hero__arrow--previous" type="button" aria-label="Previous project image" onClick={() => advance(-1)}><ChevronLeft size={18} /></button>
+        <button className="project-hero__arrow project-hero__arrow--next" type="button" aria-label="Next project image" onClick={() => advance(1)}><ChevronRight size={18} /></button>
+        <div className="project-hero__pagination" aria-label="Project image pagination">
+          {images.map((image, imageIndex) => (
+            <button key={image.src} type="button" aria-label={`Show project image ${imageIndex + 1}`}
+              aria-current={imageIndex === index ? 'true' : undefined}
+              onClick={() => selectImage(imageIndex)} />
+          ))}
+        </div>
+        <span className="sr-only" role="status">Image {index + 1} of {images.length}</span>
       </>}
     </div>
   )
@@ -93,9 +175,9 @@ function ProjectHero({ project }: { project: Project }) {
 
 function ProjectMetadata({ project }: { project: Project }) {
   const fields = [
-    { label: 'Duration', value: project.duration, icon: CalendarDays },
-    { label: 'Team Size', value: project.teamSize, icon: UsersRound },
-    { label: 'My Role', value: project.role, icon: UserRound },
+    { label: 'Platform', value: project.platform, icon: Monitor },
+    { label: 'Use Case', value: project.useCase, icon: Briefcase },
+    { label: 'Design Approach', value: project.designApproach, icon: Blocks },
     { label: 'Category', value: project.category, icon: Layers },
   ]
   return <dl className="project-metadata">{fields.map(({ label, value, icon: Icon }) => (
@@ -111,8 +193,10 @@ function ProjectTechnologies({ technologies }: { technologies: string }) {
   return <ul className="project-technologies">{entries.map((name) => {
     const entry = technologyIcons[name]
     return <li key={name}>
-      {entry ? <span className="project-technologies__logo" style={{ color: entry.color }}><entry.icon size={29} aria-hidden /></span>
-        : <span className="project-technologies__text" aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span>}
+      {entry ? 'icon' in entry
+        ? <span className="project-technologies__logo" style={{ color: entry.color }}><entry.icon size={29} aria-hidden /></span>
+        : <span className="project-technologies__logo"><img src={entry.src} alt="" aria-hidden="true" /></span>
+        : <span className="project-technologies__text" aria-hidden="true"><CodeXml size={24} /></span>}
       <span>{name}</span>
     </li>
   })}</ul>

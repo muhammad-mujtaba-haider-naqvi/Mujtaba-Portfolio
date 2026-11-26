@@ -221,24 +221,24 @@ export default function Projects() {
               </div>
 
               <h3 className="mt-4 max-w-[92%] font-sans text-[24px] font-bold leading-[1.08] text-[#fffaf3] sm:text-[26px] lg:text-[28px]">
-                {project.title}
+                {project.cardContent?.title ?? project.title}
               </h3>
               <p className="mt-2 max-w-[94%] text-[14px] leading-[1.45] text-[#fffaf3]/85 lg:text-[15px]">
-                {project.description}
+                {project.cardContent?.description ?? project.description}
               </p>
 
               <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.32em] text-[#f5dfca] lg:text-[11px]">
                 Technologies used
               </p>
               <p className="mt-1.5 text-[14px] leading-relaxed text-[#fffaf3] lg:text-[15px]">
-                {project.technologies}
+                {project.cardContent?.technologies ?? project.technologies}
               </p>
             </div>
 
             <div className="relative mx-4 mb-4 mt-auto h-[42%] min-h-[205px] overflow-hidden rounded-[24px] bg-[#5d3b2a] sm:rounded-[26px] lg:min-h-[225px] lg:rounded-[28px]">
               <img
                 src={project.image}
-                alt={`${project.title} project preview`}
+                alt={`${project.cardContent?.title ?? project.title} project preview`}
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
                 loading="lazy"
                 draggable={false}
@@ -247,7 +247,7 @@ export default function Projects() {
                 type="button"
                 data-project-open
                 aria-haspopup="dialog"
-                aria-label={`Open ${project.title}`}
+                aria-label={`Open ${project.cardContent?.title ?? project.title}`}
                 className="group/link absolute right-3 top-3 grid size-12 place-items-center rounded-full border border-[#f5dfca] bg-[#4f3021]/95 text-[#fffaf3] outline-none transition-colors duration-200 hover:bg-[#3d2519] focus-visible:ring-2 focus-visible:ring-[#fffaf3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#845b42]"
               >
                 <ArrowUpRight className="transition-transform duration-200 group-hover/link:translate-x-px group-hover/link:-translate-y-px" size={21} strokeWidth={2} />
